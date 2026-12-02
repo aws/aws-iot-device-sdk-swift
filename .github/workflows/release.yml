@@ -36,8 +36,8 @@ env:
   AWS_REGION: us-east-1
   GH_TOKEN: ${{github.token}}
   VERSION_FILE: Sources/AwsIotDeviceSdkSwift/Version.swift
-  DEPLOY_KEY_SECRET_ID: aws-iot-device-sdk-swift/deploykey/privatekey
-  CI_BUILD_AND_TEST_ROLE: arn:aws:iam::180635532705:role/V2_SDK_Unit_Testing
+  DEPLOY_KEY_SECRET_ID: github-deploy-key/${{ github.repository }}
+  CI_IOT_CONTAINERS: arn:aws:iam::123124136734:role/CRT_IoT_Containers
 
 jobs:
   release:
@@ -46,13 +46,13 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ env.CI_BUILD_AND_TEST_ROLE }}
+          role-to-assume: ${{ env.CI_IOT_CONTAINERS }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Retrieve deploy key and setup SSH
         run: |
           # Retrieve the private key from Secrets Manager
-          DEPLOY_KEY=$(aws secretsmanager get-secret-value --secret-id "$DEPLOY_KEY_SECRET_ID" --query SecretString --output text)
+          DEPLOY_KEY=$(aws secretsmanager get-secret-value --secret-id "$DEPLOY_KEY_SECRET_ID" --query SecretString --output text | jq -r '.private_key')
           # Set up SSH configuration
           mkdir -p ~/.ssh
           echo "$DEPLOY_KEY" > ~/.ssh/deploy_key
